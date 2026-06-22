@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: #f0f4f8;
+        }
+        .card {
+            background: white;
+            padding: 2.5rem 3rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            width: 450px;
+            max-width: 90%;
+        }
+        h1 { color: #1a73e8; margin-top: 0; }
+        h2 { color: #333; font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        input {
+            flex: 1;
+            padding: 0.6rem 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        input:focus { border-color: #1a73e8; }
+        .btn {
+            border: none;
+            padding: 0.5rem 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .btn-add { background: #1a73e8; color: white; }
+        .btn-add:hover { background: #1557b0; }
+        .btn-toggle { background: #e8f0fe; color: #1a73e8; }
+        .btn-toggle:hover { background: #d2e3fc; }
+        .btn-delete { background: #fce8e6; color: #c5221f; }
+        .btn-delete:hover { background: #f8d7da; }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #eee;
+            color: #444;
+            gap: 0.5rem;
+        }
+        .task-title { flex: 1; }
+        .actions { display: flex; gap: 0.3rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>📝 Task Manager</h1>
+        <div class="input-group">
+            <input id="title" placeholder="New Task">
+            <button class="btn btn-add" onclick="addTask()">Add</button>
+        </div>
+        <h2>Tasks:</h2>
+        <ul id="tasks"></ul>
+    </div>
+
+    <script>
+        const API = "http://localhost:3000/tasks";
+
+        async function loadTasks() {
+            const res = await fetch(API);
+            const data = await res.json();
+            const list = document.getElementById("tasks");
+            list.innerHTML = "";
+            data.forEach(task => {
+                const li = document.createElement("li");
+                li.innerHTML = `
+                    <span class="task-title">${task.title} ${task.done ? "✅" : "❌"}</span>
+                    <span class="actions">
+                        <button class="btn btn-toggle" onclick="toggleTask('${task._id}')">Toggle</button>
+                        <button class="btn btn-delete" onclick="deleteTask('${task._id}')">Delete</button>
+                    </span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        async function addTask() {
+            const title = document.getElementById("title").value;
+            await fetch(API, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title })
+            });
+            document.getElementById("title").value = "";
+            loadTasks();
+        }
+
+        async function toggleTask(id) {
+            await fetch(`${API}/${id}/done`, { method: "PATCH" });
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetch(`${API}/${id}`, { method: "DELETE" });
+            loadTasks();
+        }
+
+        loadTasks();
+    </script>
+</body>
+</html>
